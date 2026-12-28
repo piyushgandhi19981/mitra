@@ -16,6 +16,5 @@ export async function AuthPage({ mode }: { mode: "login" | "signup" | "reset" })
   const registration = await registrationState();
   if (registration === "first_run" && mode !== "signup") redirect("/signup");
   if (registration === "closed" && mode === "signup") redirect("/login");
-  if (mode === "reset" && !isShared()) redirect("/login");
   return <AuthForm mode={mode} locale={toLocale(jar.get(LOCALE_COOKIE)?.value)} registration={registration} needsSetupCode={isShared()} />;
 }

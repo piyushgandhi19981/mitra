@@ -66,7 +66,8 @@ export function setupCode(): string | null {
   return code && code.length >= MIN_SETUP_CODE_LENGTH ? code : null;
 }
 
-export const signupsAllowed = () => process.env.MITRA_ALLOW_SIGNUPS === "true";
+/** Everyone may create an account of their own, unless the owner closes sign-up. */
+export const signupsAllowed = () => process.env.MITRA_ALLOW_SIGNUPS?.trim().toLowerCase() !== "false";
 
 export function githubOAuth(): { clientId: string; clientSecret: string } | null {
   const clientId = process.env.GITHUB_CLIENT_ID?.trim();

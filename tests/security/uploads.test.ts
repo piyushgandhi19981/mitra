@@ -4,6 +4,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { GET as download } from "@/app/api/files/[id]/download/route";
 import { PUT as uploadPart } from "@/app/api/files/[id]/parts/[part]/route";
 import { POST as startUpload } from "@/app/api/files/route";
+import { getDb } from "@/server/db/client";
+import { files as fileTable } from "@/server/db/schema";
 import { useMemoryDatabase } from "@/server/db/client";
 import { ZIP_LIMITS } from "@/server/files/parse/zip";
 import { listFiles } from "@/server/files/service";
@@ -93,6 +95,26 @@ describe("uploading", () => {
     const target = { token: user.token, method: "PUT", params: { id: begun.data.id, part: "0" } };
     expect((await call(uploadPart, { ...target, bytes: bytes("far more than five") })).status).toBe(400);
     expect((await call(uploadPart, { ...target, params: { id: begun.data.id, part: "3" }, bytes: bytes("hello") })).status).toBe(400);
+  });
+
+  it("leaves room for everyone online", async () => {
+    const friend = await newUser("Kabir");
+    const db = await getDb();
+    const fill = (userId: string, size: number) => db.insert(fileTable).values({ id: `file_${userId}_${size}`, userId, origin: "upload", name: "old.pdf", mime: "application/pdf", size, status: "ready" });
+    const begin = async (person: TestUser) => (await call(startUpload, { token: person.token, body: { name: "a.txt", size: 5 } }));
+    Object.assign(process.env, { MITRA_HOSTED: "true", DATABASE_URL: "postgres://unused.example.com/test", MITRA_SETUP_CODE: "orange-boat-77" });
+    try {
+      await fill(friend.id, 50_000_000);
+      const full = await begin(friend);
+      expect(full.status).toBe(413);
+      expect(full.text).toContain("50 MB");
+      expect((await begin(user)).status).toBe(200);
+      await fill((await newUser("Meera")).id, 550_000_000);
+      expect((await begin(user)).status).toBe(413);
+    } finally {
+      for (const name of ["MITRA_HOSTED", "DATABASE_URL", "MITRA_SETUP_CODE"]) delete process.env[name];
+      await db.delete(fileTable);
+    }
   });
 
   it("stops reading a part that never ends", async () => {

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import useSWR from "swr";
 import { api, messageOf } from "@/client/api";
 import { useFormat, useT } from "@/client/app-context";
+import { RecoveryCode } from "@/components/auth/recovery-code";
 import { PageSection } from "@/components/shell/page";
 import { Badge, Button, Field, Input, Spinner } from "@/components/ui";
 import { TEXT, type TextKey } from "@/i18n/text";
@@ -16,6 +17,7 @@ export function SecuritySettings() {
   return (
     <>
       <PageSection title={t("changePassword")}><PasswordForm /></PageSection>
+      <PageSection title={t("recoveryCode")} detail={t("recoveryDetail")}><RecoveryForm /></PageSection>
       <Sessions />
       <AuditLog />
     </>
@@ -26,6 +28,7 @@ function PasswordForm() {
   const t = useT();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState("");
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -33,7 +36,7 @@ function PasswordForm() {
     setBusy(true);
     setError("");
     try {
-      await api("/api/account/password", { method: "POST", body: { current: values.get("current"), next: values.get("next") } });
+      setCode((await api<{ recoveryCode: string }>("/api/account/password", { method: "POST", body: { current: values.get("current"), next: values.get("next") } })).recoveryCode);
       form.reset();
       toast.success(t("passwordChanged"));
     } catch (failure) {
@@ -42,10 +45,37 @@ function PasswordForm() {
     setBusy(false);
   };
   return (
-    <form onSubmit={submit} className="grid max-w-md gap-4">
+    <form method="post" onSubmit={submit} className="grid max-w-md gap-4">
       <Field label={t("currentPassword")}>{(props) => <Input {...props} name="current" type="password" autoComplete="current-password" required />}</Field>
       <Field label={t("newPassword")} hint={t("passwordHint")} error={error}>{(props) => <Input {...props} name="next" type="password" autoComplete="new-password" minLength={10} required />}</Field>
       <div><Button type="submit" busy={busy}>{t("changePassword")}</Button></div>
+      {code && <RecoveryCode code={code} t={t} />}
+    </form>
+  );
+}
+
+function RecoveryForm() {
+  const t = useT();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState("");
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const password = new FormData(event.currentTarget).get("password");
+    setBusy(true);
+    setError("");
+    try {
+      setCode((await api<{ recoveryCode: string }>("/api/account/recovery", { method: "POST", body: { password } })).recoveryCode);
+    } catch (failure) {
+      setError(messageOf(failure));
+    }
+    setBusy(false);
+  };
+  if (code) return <div className="max-w-md"><RecoveryCode code={code} t={t} /></div>;
+  return (
+    <form method="post" onSubmit={submit} className="grid max-w-md gap-4">
+      <Field label={t("password")} error={error}>{(props) => <Input {...props} name="password" type="password" autoComplete="current-password" required />}</Field>
+      <div><Button type="submit" busy={busy}>{t("recoveryShow")}</Button></div>
     </form>
   );
 }

@@ -59,7 +59,7 @@ export function AppProvider({ user: initial, children }: { user: UserView; child
   const value = useMemo<AppState>(() => ({ user, settings, locale: settings.locale, t: translator(settings.locale), saveSettings, rename }), [user, settings, saveSettings, rename]);
   return (
     <Context value={value}>
-      <SWRConfig value={{ fetcher: (path: string) => api(path), dedupingInterval: 2_000, errorRetryCount: 3 }}>{children}</SWRConfig>
+      <SWRConfig value={{ fetcher: (path: string) => api(path), dedupingInterval: 2_000, errorRetryCount: 6 }}>{children}</SWRConfig>
     </Context>
   );
 }

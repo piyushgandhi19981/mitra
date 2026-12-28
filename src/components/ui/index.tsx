@@ -3,7 +3,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { Loader2, X, type LucideIcon } from "lucide-react";
 import { Dialog as DialogPrimitive, DropdownMenu, Switch as SwitchPrimitive, Tooltip } from "radix-ui";
-import { createContext, useCallback, useContext, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { useT } from "@/client/app-context";
 
@@ -145,12 +145,22 @@ export function Notice({ tone = "neutral", icon: Icon, title, children, action }
   );
 }
 
-export const Spinner = ({ label }: { label: string }) => (
-  <div className="flex justify-center py-16" role="status">
-    <Loader2 className="size-5 animate-spin text-faint" aria-hidden />
-    <span className="sr-only">{label}</span>
-  </div>
-);
+/** Nobody should look at a spinner forever: after a while it offers to load the page again. */
+export function Spinner({ label }: { label: string }) {
+  const t = useT();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 12_000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="flex flex-col items-center gap-3 py-16 text-center" role="status">
+      <Loader2 className="size-5 animate-spin text-faint" aria-hidden />
+      <span className="sr-only">{label}</span>
+      {slow && <><p className="text-sm text-muted">{t("loadSlow")}</p><Button size="sm" onClick={() => window.location.reload()}>{t("tryAgain")}</Button></>}
+    </div>
+  );
+}
 
 export function Empty({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
@@ -272,11 +282,11 @@ export function MenuContent({ children, align = "start", side, className }: { ch
   );
 }
 
-export function MenuItem({ icon: Icon, children, danger, className, ...rest }: { icon?: LucideIcon; danger?: boolean } & ComponentProps<typeof DropdownMenu.Item>) {
+export function MenuItem({ icon: Icon, children, danger, className, asChild, ...rest }: { icon?: LucideIcon; danger?: boolean } & ComponentProps<typeof DropdownMenu.Item>) {
   return (
-    <DropdownMenu.Item className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[highlighted]:bg-raise", danger && "text-bad", className)} {...rest}>
-      {Icon && <Icon className="size-4 shrink-0 text-faint" aria-hidden />}
-      {children}
+    <DropdownMenu.Item className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[highlighted]:bg-raise", danger && "text-bad", className)} asChild={asChild} {...rest}>
+      {/* With asChild the item becomes its child, which must then be the only one. */}
+      {asChild ? children : <>{Icon && <Icon className="size-4 shrink-0 text-faint" aria-hidden />}{children}</>}
     </DropdownMenu.Item>
   );
 }

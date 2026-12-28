@@ -48,6 +48,9 @@ export async function api<T = unknown>(path: string, { method = "GET", body, sig
   return (await response.json()) as T;
 }
 
+/** Really missing, as opposed to a bad connection or a busy server. */
+export const isMissing = (error: unknown): boolean => error instanceof ApiFailure && error.status === 404;
+
 export const messageOf = (error: unknown): string => (error instanceof Error && error.message ? error.message : "Something went wrong. Please try again.");
 
 /** Saves a response as a file without leaving the page. */

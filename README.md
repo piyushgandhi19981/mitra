@@ -69,7 +69,16 @@ If a page ever asks for a card, stop. You can also create a free database at [ne
 
 Open the main address of your project, for example `https://mitra-yourname.vercel.app`. You find it under **Domains** on the project page. The longer addresses there are only for testing and ask for a Vercel sign-in.
 
-Enter your name, email, a password and your setup code. After that, sign-up is closed for everyone else.
+Enter your name, email, a password and your setup code. You then get a recovery code. Save it, because it is the way back in if you forget your password.
+
+### Share it with others
+
+Send them the same main address. They click **Create account** and do not need a setup code. Everyone gets their own chats, files and memories, and connects their own free AI key.
+
+- Never share your setup code or your own AI key.
+- Everyone's data is in your database. Online, each person has 50 MB for files (you have 250 MB), and everyone together 600 MB.
+- Anyone who knows the address can sign up. To stop new accounts, add `MITRA_ALLOW_SIGNUPS` with the value `false` in Vercel and redeploy. Existing accounts keep working.
+- Everyone shares the free limits of your Vercel and Neon plans. If they are used up, Mitra pauses until they reset.
 
 ### 6. Connect a free AI
 
@@ -138,7 +147,7 @@ Free offers change. The list was checked on 27 December 2026, and Mitra reminds 
 
 - Reminders appear while Mitra is open. The Tasks page can also export them to your calendar.
 - Scanned PDFs without text can only be read as pictures. Upload the page as an image and use a model that can see, such as Gemini.
-- One file can be up to 20 MB, all files together up to 250 MB.
+- One file can be up to 20 MB, all your files together up to 250 MB (50 MB for people you invite).
 - Online, a very long task pauses when no Mitra page is open. It continues at the same place when you open it again.
 - PDF files support Hindi and most European languages. For other scripts, choose Word.
 
@@ -149,7 +158,7 @@ Free offers change. The list was checked on 27 December 2026, and Mitra reminds 
 | "Almost ready" | Something from step 3 or 4 is missing. The page shows what. Redeploy afterwards. |
 | "Free AI allowance exhausted" | Choose another model or wait for the reset. The Usage page shows the time. |
 | "The provider did not accept this key" | Copy the key again. New Google keys need about a minute. |
-| Forgot your password | On the sign-in page, choose "Forgot password?" and use your setup code. |
+| Forgot your password | On the sign-in page, choose "Forgot password?" and enter your recovery code. The owner can also use the setup code. |
 
 ## For developers
 
@@ -158,6 +167,7 @@ Free offers change. The list was checked on 27 December 2026, and Mitra reminds 
 | `npm run dev` | Starts Mitra for development |
 | `npm test` | Unit, security and task tests |
 | `npm run test:e2e` | Browser tests (after `npm run build`; the first time also `npx playwright install chromium`) |
+| `npm run test:clicks` | Clicks every button on every page, on computer and phone (takes a few minutes) |
 | `npm run lint`, `npm run typecheck` | Code checks |
 
 [Architecture](docs/ARCHITECTURE.md) · [Threat model](docs/THREAT_MODEL.md) · [Free AI providers](docs/PROVIDERS.md) · [Decisions](docs/DECISIONS.md)

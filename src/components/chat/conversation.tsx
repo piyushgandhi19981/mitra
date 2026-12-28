@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowDown, Check, Copy, PanelRight, Trash2, Pin, PinOff, Pencil, MoreHorizontal } from "lucide-react";
+import { ArrowDown, Check, CloudOff, Copy, PanelRight, Trash2, Pin, PinOff, Pencil, MoreHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import useSWR, { useSWRConfig } from "swr";
-import { api, messageOf } from "@/client/api";
+import { api, isMissing, messageOf } from "@/client/api";
 import { duration, useT } from "@/client/app-context";
 import { followRun, onRunEnd, seedRun, useLiveRun } from "@/client/live-runs";
 import { Inspector } from "@/components/inspector/inspector";
@@ -50,7 +50,9 @@ export function Conversation({ id }: { id: string }) {
     jump();
   };
 
-  if (error) return <><PageHeader title="Mitra" /><Empty icon={Trash2} title={t("chatGone")}>{t("chatGoneDetail")}</Empty></>;
+  if (isMissing(error)) return <><PageHeader title="Mitra" /><Empty icon={Trash2} title={t("chatGone")}>{t("chatGoneDetail")}</Empty></>;
+  // A short loss of connection must not hide a chat that is already on the screen.
+  if (error && !data) return <><PageHeader title="Mitra" /><Empty icon={CloudOff} title={t("loadFailed")} action={<Button onClick={() => mutate()}>{t("tryAgain")}</Button>}>{messageOf(error)}</Empty></>;
   if (!data) return <><PageHeader title="" /><Spinner label={t("loading")} /></>;
   const inspect = (runId: string) => setInspected((current) => (current === runId ? null : runId));
   return (

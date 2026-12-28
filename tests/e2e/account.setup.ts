@@ -9,6 +9,8 @@ test("create the first account", async ({ page, context }) => {
   await page.getByLabel("Email").fill("asha@example.com");
   await page.getByLabel("Password").fill("river lamp orchid 42");
   await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByTestId("recovery-code")).toBeVisible();
+  await page.getByRole("button", { name: "I saved it, open Mitra" }).click();
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
   // The session is out of reach for scripts on the page.

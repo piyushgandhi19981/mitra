@@ -44,7 +44,7 @@ function KeyForm({ label, hint, placeholder, onSave }: { label: string; hint: st
     setBusy(false);
   };
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form method="post" onSubmit={submit} className="space-y-3">
       <Field label={label} hint={hint} error={error}>{(props) => <Input {...props} name="value" type="password" required autoComplete="off" spellCheck={false} placeholder={placeholder} className="font-mono text-sm" />}</Field>
       <Button type="submit" size="sm" look="primary" busy={busy}>{t("save")}</Button>
     </form>
@@ -175,7 +175,7 @@ function AddServer({ onClose, onAdded }: { onClose(): void; onAdded(): void }) {
   };
   return (
     <Dialog open title={t("addServer")} description={t("addServerDetail")} onOpenChange={(open) => !open && onClose()} footer={<Button type="submit" form="mcp-form" look="primary" busy={busy}>{t("checkAndConnect")}</Button>}>
-      <form id="mcp-form" onSubmit={submit} className="space-y-4">
+      <form method="post" id="mcp-form" onSubmit={submit} className="space-y-4">
         <Field label={t("name")}>{(props) => <Input {...props} name="name" required maxLength={60} />}</Field>
         <Field label={t("serverAddress")}>{(props) => <Input {...props} name="url" type="url" required placeholder="https://…" />}</Field>
         <Field label={t("authorization")} hint={t("authorizationHint")} error={error}>{(props) => <Input {...props} name="authorization" type="password" autoComplete="off" />}</Field>

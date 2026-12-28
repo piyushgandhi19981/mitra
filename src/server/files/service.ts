@@ -3,7 +3,8 @@ import { and, arrayOverlaps, asc, desc, eq, gte, inArray, sql } from "drizzle-or
 import { z } from "zod";
 import type { FileOrigin, FilePreview, FileView } from "@/shared/types";
 import { getDb } from "../db/client";
-import { fileChunks, fileParts, files } from "../db/schema";
+import { fileChunks, fileParts, files, users } from "../db/schema";
+import { isHosted } from "../env";
 import { AppError, errorMessage, notFound } from "../errors";
 import { newId } from "../ids";
 import { log } from "../log";
@@ -14,8 +15,10 @@ import { inspectFile, MAX_FILE_BYTES, safeFileName } from "./validate";
 
 /** Vercel accepts request bodies up to 4.5 MB, so larger files travel in parts. */
 export const PART_BYTES = 3_000_000;
-/** Neon's free plan has 1 GB in total. This leaves room for everything else. */
+/** Neon's free plan has 1 GB in total. Online, these limits leave room for everyone and for everything else. */
 const MAX_USER_BYTES = 250_000_000;
+const MAX_MEMBER_BYTES = 50_000_000;
+const MAX_ONLINE_BYTES = 600_000_000;
 
 export type FileRow = typeof files.$inferSelect;
 
@@ -70,9 +73,16 @@ export async function listFiles(userId: string, filter: { conversationId?: strin
 
 async function assertSpace(userId: string, extra: number): Promise<void> {
   const db = await getDb();
-  const [row] = await db.select({ used: sql<number>`coalesce(sum(${files.size}), 0)::float8` }).from(files).where(eq(files.userId, userId));
-  if (Number(row?.used ?? 0) + extra > MAX_USER_BYTES) {
-    throw new AppError("storage_full", "Your free storage is full. Delete some files and try again.", 413);
+  const [[used], [user]] = await Promise.all([
+    db.select({ own: sql<number>`coalesce(sum(${files.size}) filter (where ${files.userId} = ${userId}), 0)::float8`, all: sql<number>`coalesce(sum(${files.size}), 0)::float8` }).from(files),
+    db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1),
+  ]);
+  const limit = isHosted() && user?.role !== "owner" ? MAX_MEMBER_BYTES : MAX_USER_BYTES;
+  if (Number(used?.own ?? 0) + extra > limit) {
+    throw new AppError("storage_full", `Your free storage of ${limit / 1_000_000} MB is full. Delete some files and try again.`, 413);
+  }
+  if (isHosted() && Number(used?.all ?? 0) + extra > MAX_ONLINE_BYTES) {
+    throw new AppError("storage_full", "The free storage of this Mitra is full. Someone has to delete files before new ones fit.", 413);
   }
 }
 

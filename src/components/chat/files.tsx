@@ -3,6 +3,7 @@
 import { Download, Eye, File, FileCode2, FileSpreadsheet, FileText, Image as ImageIcon, Presentation, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import useSWR from "swr";
+import { isMissing, messageOf } from "@/client/api";
 import { fileSize, useT } from "@/client/app-context";
 import { buttonClass, Dialog, IconButton, Notice, Spinner } from "@/components/ui";
 import type { FilePreview, FileView } from "@/shared/types";
@@ -62,7 +63,7 @@ export function FilePreviewDialog({ id, name, onClose }: { id: string; name?: st
       description={t("previewNote")}
       footer={data && <a href={downloadUrl(data.file)} download={data.file.name} className={buttonClass("primary")}><Download className="size-4" aria-hidden />{t("download")}</a>}
     >
-      {error ? <Notice tone="bad">{t("fileGone")}</Notice> : !data ? <Spinner label={t("loading")} /> : (
+      {error && !data ? <Notice tone="bad">{isMissing(error) ? t("fileGone") : messageOf(error)}</Notice> : !data ? <Spinner label={t("loading")} /> : (
         <div className="space-y-3">
           {data.file.warnings.map((warning) => <Notice key={warning} tone="live">{warning}</Notice>)}
           {data.preview.text ? (

@@ -20,4 +20,6 @@ test("on a phone, nothing is deleted without permission", async ({ page }) => {
   await noSidewaysScrolling(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("link", { name: "Files" })).toBeVisible();
+  await page.getByRole("button", { name: "Asha" }).click();
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
 });

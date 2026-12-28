@@ -110,7 +110,7 @@ function ConnectForm({ provider, onConnected }: { provider: ProviderView; onConn
     }
   };
   return (
-    <form onSubmit={submit} className="mt-4 space-y-5 border-t pt-4">
+    <form method="post" onSubmit={submit} className="mt-4 space-y-5 border-t pt-4">
       <Facts provider={provider} />
       <ol className="space-y-4 text-sm">
         <li>

@@ -7,6 +7,7 @@ import { applyAppearance } from "@/client/app-context";
 import { LogoTile, Wordmark } from "@/components/brand";
 import { LOCALES, toTheme, translator, type Translate } from "@/i18n";
 import type { Locale, Registration, UserView } from "@/shared/types";
+import { RecoveryCode } from "./recovery-code";
 
 /** Pages before sign-in. They know nothing about the user, so the language is chosen here. */
 
@@ -47,7 +48,7 @@ export function AuthForm({ mode, locale: initial, registration, needsSetupCode }
   const [locale, setLocale] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [code, setCode] = useState("");
   const t: Translate = translator(locale);
   const first = registration === "first_run";
   const changeLocale = (next: Locale) => {
@@ -62,42 +63,52 @@ export function AuthForm({ mode, locale: initial, registration, needsSetupCode }
     setError("");
     try {
       if (mode === "reset") {
-        await api("/api/auth/reset", { method: "POST", body: { email: text("email"), password: text("password"), setupCode: text("setupCode") } });
-        setDone(true);
+        setCode((await api<{ recoveryCode: string }>("/api/auth/reset", { method: "POST", body: { email: text("email"), password: text("password"), code: text("code") } })).recoveryCode);
         setBusy(false);
         return;
       }
       const body = mode === "login"
         ? { email: text("email"), password: text("password") }
         : { email: text("email"), password: text("password"), name: text("name"), setupCode: text("setupCode") || undefined, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
-      const { user } = await api<{ user: UserView }>(`/api/auth/${mode}`, { method: "POST", body });
+      const { user, recoveryCode } = await api<{ user: UserView; recoveryCode?: string }>(`/api/auth/${mode}`, { method: "POST", body });
       if (mode === "signup" && locale !== "en") await api("/api/me", { method: "PATCH", body: { settings: { locale } } }).catch(() => undefined);
       else applyAppearance(user.settings.locale, user.settings.theme);
-      openFresh("/");
+      if (recoveryCode) setCode(recoveryCode);
+      else openFresh("/");
     } catch (failure) {
       setError(messageOf(failure));
       setBusy(false);
     }
   };
-  const heading = mode === "login" ? t("loginTitle") : mode === "reset" ? t("resetTitle") : first ? t("firstRunTitle") : t("signupTitle");
-  const detail = mode === "login" ? undefined : mode === "reset" ? t("resetDetail") : first ? t("firstRunDetail") : undefined;
-  const askCode = mode === "reset" || (mode === "signup" && first && needsSetupCode);
+  const heading = code ? t(mode === "reset" ? "resetDone" : "welcomeTitle") : mode === "login" ? t("loginTitle") : mode === "reset" ? t("resetTitle") : first ? t("firstRunTitle") : t("signupTitle");
+  const detail = code || mode === "login" ? undefined : mode === "reset" ? t("resetDetail") : first ? t("firstRunDetail") : t("signupDetail");
   return (
     <AuthFrame locale={locale} onLocale={changeLocale} title={heading} detail={detail}>
-      {done ? <p className="rounded-xl bg-good-soft px-4 py-3 text-sm" role="status">{t("resetDone")} <Link href="/login" className="font-medium underline underline-offset-4">{t("signIn")}</Link></p> : (
-        <form onSubmit={submit} className="space-y-4">
+      {code ? (
+        <div className="space-y-4" role="status">
+          <RecoveryCode code={code} t={t} />
+          <button type="button" onClick={() => openFresh(mode === "reset" ? "/login" : "/")} className={submitButton}>{t(mode === "reset" ? "recoverySavedSignIn" : "recoverySaved")}</button>
+        </div>
+      ) : (
+        <form method="post" onSubmit={submit} className="space-y-4">
           {mode === "signup" && <TextField name="name" label={t("yourName")} autoComplete="name" required maxLength={80} />}
           <TextField name="email" type="email" label={t("email")} autoComplete="email" required maxLength={254} />
           <TextField name="password" type="password" label={t(mode === "reset" ? "newPassword" : "password")} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? undefined : 10} required maxLength={200} hint={mode === "login" ? undefined : t("passwordHint")} />
-          {askCode && <TextField name="setupCode" type="password" label={t("setupCode")} autoComplete="off" required hint={t("setupCodeHint")} />}
+          {mode === "reset" && <TextField name="code" label={t("recoveryCode")} autoComplete="off" autoCapitalize="none" spellCheck={false} required hint={t("recoveryHint")} />}
+          {mode === "signup" && first && needsSetupCode && <TextField name="setupCode" type="password" label={t("setupCode")} autoComplete="off" required hint={t("setupCodeHint")} />}
           {error && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2.5 text-sm text-bad">{error}</p>}
           <button type="submit" disabled={busy} className={submitButton}>{t(mode === "login" ? "signIn" : mode === "reset" ? "setPassword" : "createAccount")}</button>
         </form>
       )}
+      {mode === "login" && registration === "open" && (
+        <div className="mt-6 border-t pt-6">
+          <p className="mb-3 text-sm text-muted">{t("newHere")}</p>
+          <Link href="/signup" className="flex h-11 w-full items-center justify-center rounded-lg border border-line-strong font-medium hover:bg-raise">{t("createAccount")}</Link>
+        </div>
+      )}
       <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-        {mode === "login" && registration === "open" && <Link href="/signup" className="underline underline-offset-4 hover:text-ink">{t("createAccount")}</Link>}
-        {mode === "login" && needsSetupCode && <Link href="/reset" className="underline underline-offset-4 hover:text-ink">{t("forgotPassword")}</Link>}
-        {mode !== "login" && !first && <Link href="/login" className="underline underline-offset-4 hover:text-ink">{t("signIn")}</Link>}
+        {mode === "login" && <Link href="/reset" className="underline underline-offset-4 hover:text-ink">{t("forgotPassword")}</Link>}
+        {mode !== "login" && !first && !code && <Link href="/login" className="underline underline-offset-4 hover:text-ink">{t("signIn")}</Link>}
       </p>
     </AuthFrame>
   );

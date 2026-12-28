@@ -49,7 +49,7 @@ function DeleteDialog({ onClose }: { onClose(): void }) {
   };
   return (
     <Dialog open title={t("deleteAccount")} description={t("deleteAccountWarn")} onOpenChange={(open) => !open && onClose()} footer={<><Button look="quiet" onClick={onClose}>{t("cancel")}</Button><Button type="submit" form="delete-form" look="danger" busy={busy}>{t("deleteForever")}</Button></>}>
-      <form id="delete-form" onSubmit={submit}><Field label={t("password")} error={error}>{(props) => <Input {...props} name="password" type="password" autoComplete="current-password" required />}</Field></form>
+      <form method="post" id="delete-form" onSubmit={submit}><Field label={t("password")} error={error}>{(props) => <Input {...props} name="password" type="password" autoComplete="current-password" required />}</Field></form>
     </Dialog>
   );
 }

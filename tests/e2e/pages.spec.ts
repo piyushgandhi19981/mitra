@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { problemsOf } from "./script";
+import { aiSays, problemsOf, send } from "./script";
 
 test("every page opens without errors and with strict security headers", async ({ page }) => {
   const problems = problemsOf(page);
@@ -41,6 +41,28 @@ test("the app speaks Hindi", async ({ page }) => {
     await choose("en");
   }
   await expect(page.getByLabel("Language of the app")).toBeVisible();
+});
+
+test("a bad connection is not mistaken for a deleted chat", async ({ page }) => {
+  await aiSays({ text: "Hello from Mitra." });
+  await page.goto("/");
+  await send(page, "Hi");
+  await expect(page.getByText("Hello from Mitra.")).toBeVisible();
+
+  let down = true;
+  await page.route("**/api/conversations/conv_*", (route) => (down ? route.fulfill({ status: 503, contentType: "text/plain", body: "" }) : route.continue()));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.waitForTimeout(500);
+  await expect(page.getByText("Hello from Mitra.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("This could not be loaded")).toBeVisible();
+  await expect(page.getByText("This chat does not exist")).toHaveCount(0);
+  down = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Hello from Mitra.")).toBeVisible();
+
+  await page.goto("/c/conv_doesnotexist0000000000");
+  await expect(page.getByText("This chat does not exist")).toBeVisible();
 });
 
 test("pages need a sign-in", async ({ browser }) => {

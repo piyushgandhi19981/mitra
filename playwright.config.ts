@@ -25,8 +25,11 @@ export default defineConfig({
   },
   projects: [
     { name: "account", testMatch: "account.setup.ts" },
-    { name: "computer", dependencies: ["account"], testMatch: "*.spec.ts", testIgnore: "phone.spec.ts", use: { ...devices["Desktop Chrome"], storageState: "test-results/signed-in.json" } },
+    { name: "computer", dependencies: ["account"], testMatch: "*.spec.ts", testIgnore: ["phone.spec.ts", "clicks.spec.ts"], use: { ...devices["Desktop Chrome"], storageState: "test-results/signed-in.json" } },
     { name: "phone", dependencies: ["account"], testMatch: "phone.spec.ts", use: { ...devices["Pixel 7"], storageState: "test-results/signed-in.json" } },
+    { name: "filled", dependencies: ["account"], testMatch: "filled.setup.ts" },
+    { name: "clicks", dependencies: ["filled"], testMatch: "clicks.spec.ts", fullyParallel: true, use: { ...devices["Desktop Chrome"], storageState: "test-results/filled.json" } },
+    { name: "clicks-phone", dependencies: ["filled"], testMatch: "clicks.spec.ts", fullyParallel: true, use: { ...devices["Pixel 7"], colorScheme: "dark", storageState: "test-results/filled.json" } },
   ],
   webServer: [
     { command: `node tests/helpers/scripted-model.mjs ${MODEL_PORT}`, url: `http://127.0.0.1:${MODEL_PORT}/api/tags` },

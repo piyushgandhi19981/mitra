@@ -5,6 +5,8 @@ interface Turn {
   tools?: Array<{ name: string; arguments: Record<string, unknown> }>;
   delay?: number;
   pace?: number;
+  status?: number;
+  error?: string;
 }
 
 /** Decides what the AI will say next. */

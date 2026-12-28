@@ -59,7 +59,7 @@ This also solves the time limit on Vercel's free plan (300 seconds per request).
 
 ## Data
 
-PostgreSQL holds everything, including files (in parts of 3 MB, up to 250 MB per user).
+PostgreSQL holds everything, including files (in parts of 3 MB, up to 250 MB for the owner and 50 MB for everyone else online).
 
 - **Online:** Neon's free plan.
 - **On your computer:** [PGlite](https://pglite.dev), a complete PostgreSQL that runs inside Mitra and needs no installation.

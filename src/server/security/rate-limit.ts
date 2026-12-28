@@ -13,6 +13,8 @@ const RULES = {
   loginPerAccount: { limit: 8, windowMs: 15 * 60_000 },
   loginPerIp: { limit: 30, windowMs: 15 * 60_000 },
   setupPerIp: { limit: 10, windowMs: 60 * 60_000 },
+  // A family or a mobile network can share one address.
+  signupPerIp: { limit: 20, windowMs: 60 * 60_000 },
   chat: { limit: 40, windowMs: 60_000 },
   stream: { limit: 120, windowMs: 60_000 },
   upload: { limit: 240, windowMs: 60_000 },

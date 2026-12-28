@@ -10,6 +10,7 @@ import { newId } from "../ids";
 import { audit, type RequestMeta } from "../security/audit";
 import { safeEqual } from "../security/crypto";
 import { rateLimit } from "../security/rate-limit";
+import { isRecoveryCode, recoveryCode } from "./recovery";
 import { assertStrongPassword, hashPassword, verifyAgainstDecoy, verifyPassword } from "./password";
 import { createSession, endAllSessions, type AuthContext, type UserRow } from "./sessions";
 
@@ -26,7 +27,7 @@ export const registerSchema = z.object({
   client,
 });
 export const loginSchema = z.object({ email, password, client });
-export const resetSchema = z.object({ email, setupCode: z.string().min(1).max(200), password });
+export const resetSchema = z.object({ email, code: z.string().min(1).max(200), password });
 export const changePasswordSchema = z.object({ current: password, next: password });
 
 export async function registrationState(): Promise<Registration> {
@@ -45,9 +46,9 @@ function checkSetupCode(given: string | undefined): void {
 }
 
 export async function register(input: z.infer<typeof registerSchema>, meta: RequestMeta) {
-  await rateLimit("setupPerIp", meta.ipHash);
   const state = await registrationState();
-  if (state === "closed") throw new AppError("signup_closed", "This Mitra belongs to someone already. New accounts are turned off.", 403);
+  await rateLimit(state === "open" ? "signupPerIp" : "setupPerIp", meta.ipHash);
+  if (state === "closed") throw new AppError("signup_closed", "The owner of this Mitra has turned off new accounts.", 403);
   // Where others can open the page, only the person who set the app up may claim the owner account.
   if (state === "first_run" && isShared()) checkSetupCode(input.setupCode);
   assertStrongPassword(input.password, input.email, input.name);
@@ -85,24 +86,29 @@ export async function login(input: z.infer<typeof loginSchema>, meta: RequestMet
   return { user, session: await createSession(user.id, input.client, meta) };
 }
 
-/** No email service is needed: the setup code proves control of the deployment. */
-export async function resetPassword(input: z.infer<typeof resetSchema>, meta: RequestMeta): Promise<void> {
+/** No email service is needed: everyone has a recovery code, and for the owner the setup code works too. */
+export async function resetPassword(input: z.infer<typeof resetSchema>, meta: RequestMeta): Promise<{ recoveryCode: string }> {
   await rateLimit("setupPerIp", meta.ipHash);
   await rateLimit("loginPerAccount", input.email);
-  checkSetupCode(input.setupCode);
   const db = await getDb();
   const [user] = await db.select().from(users).where(eq(users.email, input.email)).limit(1);
-  if (!user || user.role !== "owner") throw new AppError("reset_not_allowed", "Only the owner account can be reset this way. Check the email address.", 403);
-  await setPassword(user, input.password);
+  const ownerCode = user?.role === "owner" ? setupCode() : null;
+  if (!user || !(isRecoveryCode(user, input.code) || (ownerCode && safeEqual(input.code.trim(), ownerCode)))) {
+    // Same message for both cases, so nobody can probe which emails exist.
+    throw new AppError("wrong_recovery_code", "The email address or the code is not correct.", 403);
+  }
+  const next = await setPassword(user, input.password);
   await endAllSessions(user.id);
   await audit("password.reset", user.id, {}, meta);
+  return next;
 }
 
-export async function changePassword(auth: AuthContext, input: z.infer<typeof changePasswordSchema>, meta: RequestMeta): Promise<void> {
+export async function changePassword(auth: AuthContext, input: z.infer<typeof changePasswordSchema>, meta: RequestMeta): Promise<{ recoveryCode: string }> {
   await confirmPassword(auth.user, input.current);
-  await setPassword(auth.user, input.next);
+  const next = await setPassword(auth.user, input.next);
   await endAllSessions(auth.user.id, auth.sessionId);
   await audit("password.changed", auth.user.id, {}, meta);
+  return next;
 }
 
 /** Re-checks the password before anything irreversible. */
@@ -111,10 +117,13 @@ export async function confirmPassword(user: UserRow, given: string): Promise<voi
   if (!(await verifyPassword(given, user.passwordHash))) throw new AppError("invalid_login", "Your current password is not correct.", 403);
 }
 
-async function setPassword(user: UserRow, next: string): Promise<void> {
+/** A new password also means a new recovery code. */
+async function setPassword(user: UserRow, next: string): Promise<{ recoveryCode: string }> {
   assertStrongPassword(next, user.email, user.name);
   const db = await getDb();
-  await db.update(users).set({ passwordHash: await hashPassword(next), passwordChangedAt: new Date() }).where(eq(users.id, user.id));
+  const passwordHash = await hashPassword(next);
+  await db.update(users).set({ passwordHash, passwordChangedAt: new Date() }).where(eq(users.id, user.id));
+  return { recoveryCode: recoveryCode({ id: user.id, passwordHash }) };
 }
 
 /** Deletes the account and, through foreign keys, everything that belongs to it. */
