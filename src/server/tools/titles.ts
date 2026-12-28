@@ -1,0 +1,42 @@
+/** Friendly names for tools, kept apart from the tools themselves so views stay light. */
+const TITLES: Record<string, string> = {
+  create_plan: "Making a plan",
+  complete_step: "Finishing a step",
+  web_search: "Searching the web",
+  read_webpage: "Reading a page",
+  search_wikipedia: "Looking it up on Wikipedia",
+  search_papers: "Searching research papers",
+  list_files: "Looking at your files",
+  read_document: "Reading a document",
+  search_documents: "Searching your documents",
+  compare_documents: "Comparing documents",
+  inspect_table: "Looking at the table",
+  analyze_data: "Calculating",
+  create_document: "Writing the document",
+  create_presentation: "Building the presentation",
+  create_spreadsheet: "Building the spreadsheet",
+  delete_file: "Deleting a file",
+  github_repository: "Opening the repository",
+  github_list_files: "Listing repository files",
+  github_read_file: "Reading code on GitHub",
+  github_search: "Searching GitHub",
+  github_pull_request: "Reading a pull request",
+  github_issues: "Reading issues",
+  analyze_code: "Analysing the code",
+  run_javascript: "Running code",
+  list_tasks: "Checking your tasks",
+  create_tasks: "Adding tasks",
+  update_task: "Updating a task",
+  delete_task: "Deleting a task",
+  search_memory: "Checking saved memories",
+  suggest_memory: "Suggesting a memory",
+  search_conversations: "Searching earlier chats",
+  get_weather: "Checking the weather",
+  travel_guide: "Reading a travel guide",
+  convert_currency: "Converting money",
+  public_holidays: "Checking public holidays",
+};
+
+export function toolTitle(name: string): string {
+  return TITLES[name] ?? name.replace(/^mcp_.+?__/, "").replaceAll("_", " ");
+}
